@@ -78,8 +78,10 @@ theorem isLeast_grounded : IsLeast {E | F.Complete E} F.grounded := by
     F.defended.map_lfp⟩, hle⟩
 
 variable (F) in
+/-- The grounded extension is complete. -/
 theorem complete_grounded : F.Complete F.grounded := F.isLeast_grounded.1
 
+/-- The grounded extension is contained in every complete extension. -/
 theorem Complete.grounded_subset (h : F.Complete E) : F.grounded ⊆ E := F.isLeast_grounded.2 h
 
 /-- The grounded extension is contained in every preferred extension. -/
@@ -114,6 +116,7 @@ variable (F) in
 def Finitary : Prop := ∀ a, {b | F.attacks b a}.Finite
 
 variable (F) in
+/-- The sets that arise from the empty set by taking the defended arguments again and again grow. -/
 theorem monotone_iterate_defended : Monotone fun n => F.defended^[n] ∅ :=
   F.defended.monotone.monotone_iterate_of_le_map (Set.empty_subset _)
 
@@ -176,6 +179,7 @@ variable (F) in
 def SemiStable (E : Set A) : Prop :=
   F.Complete E ∧ ∀ T, F.Complete T → F.range E ⊆ F.range T → F.range T ⊆ F.range E
 
+/-- A larger set has a larger range. -/
 theorem range_mono (h : S ⊆ T) : F.range S ⊆ F.range T :=
   Set.union_subset_union h fun _ ha => AttackedBy.mono ha h
 
@@ -186,9 +190,11 @@ theorem stable_iff_range : F.Stable S ↔ F.ConflictFree S ∧ F.range S = Set.u
   · exact (em (a ∈ S)).imp id (h.attackedBy a)
   · exact (h.2.symm.subset (Set.mem_univ a)).resolve_left ha
 
+/-- Every stable extension is semi-stable. -/
 theorem Stable.semiStable (h : F.Stable E) : F.SemiStable E :=
   ⟨h.complete, fun _ _ _ => (stable_iff_range.mp h).2 ▸ Set.subset_univ _⟩
 
+/-- Every semi-stable extension is preferred. -/
 theorem SemiStable.preferred (h : F.SemiStable E) : F.Preferred E := by
   refine preferred_iff_maximal_complete.mpr ⟨h.1, fun T hT hET a ha => ?_⟩
   refine (h.2 T hT (range_mono hET) (.inl ha)).resolve_right fun ⟨b, hb, hba⟩ => ?_
