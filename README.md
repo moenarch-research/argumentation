@@ -4,6 +4,8 @@
 
 Abstract argumentation after Dung, in Lean 4 on top of Mathlib.
 
+**[Tour with examples](https://moenarch-research.github.io/argumentation/)** · [all definitions and theorems](https://moenarch-research.github.io/argumentation/reference/)
+
 ## Contents
 
 | Module | What it covers |
@@ -50,6 +52,11 @@ Complete extensions are defined as admissible sets that contain what they defend
 The lists of extensions in `Finite` are found by going through all subsets. They are meant for small examples and proofs by `decide`, not as a solver.
 
 Not covered: Dung’s instantiations of default logic, logic programming and n-person games, structured argumentation such as ASPIC+, and frameworks with preferences, values, supports or weights.
+
+## Related work
+
+* [formal-papers](https://github.com/google-deepmind/formal-papers), a large collection of formalised papers, has a module on Dung’s semantics (`PaperLib/Combinatorics/Digraph/Argumentation.lean`) with the fundamental lemma, preferred, stable and grounded extensions, and the well-founded case. It also relates stable extensions to kernels of directed graphs and treats symmetric attacks in detail, which this library does not. That module has no labellings, no theorem on odd cycles, and no decision procedures.
+* [decaf](https://github.com/shah-anwar/decaf) formalises a kind of argumentation framework with records and choices, and translates it into finite frameworks of Dung. Its general theory is limited to what this translation needs.
 
 ## Checks
 
