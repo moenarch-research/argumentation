@@ -64,6 +64,20 @@ example : two.Admissible (({0} : Finset (Fin 2)) : Set (Fin 2)) ∧
 only. -/
 example : two.completeFinset = {∅, {0}, {1}} := by decide +kernel
 
+/-- What `0` attacks along the line, and its range. -/
+example : line.AttackedBy {0} 1 ∧ ¬ line.AttackedBy {0} 0 ∧ ¬ line.AttackedBy {0} 2 ∧
+    line.range {0} = {0, 1} ∧ line.range {2} = {2} := by
+  have h : ∀ a b : Fin 3, line.AttackedBy {a} b ↔ b.val = a.val + 1 := fun a b => by
+    simp [AttackedBy, line]
+  refine ⟨(h 0 1).mpr rfl, (h 0 0).not.mpr (by decide), (h 0 2).not.mpr (by decide), ?_, ?_⟩
+  · ext a
+    simp only [range, Set.mem_union, Set.mem_ofPred_eq, h, Set.mem_singleton_iff,
+      Set.mem_insert_iff]
+    revert a; decide
+  · ext a
+    simp only [range, Set.mem_union, Set.mem_ofPred_eq, h, Set.mem_singleton_iff]
+    revert a; decide
+
 /-! ### Finitary and well-founded -/
 
 /-- Among the numbers each attacks the next. In addition `none` is attacked by all odd numbers. -/
@@ -141,6 +155,80 @@ example : two.Uncontroversial := by
       exact step h
   rintro b a ⟨⟨m, hm, p⟩, n, hn, q⟩
   exact Nat.not_even_iff_odd.mpr hm ((key p).mpr ((key q).mp hn))
+
+/-- Along the line `0` indirectly defends `2` and does not attack it, `1` attacks `2` and does not
+defend it, and nothing leads back. -/
+example : line.IndirectlyDefends 0 2 ∧ ¬ line.IndirectlyAttacks 0 2 ∧
+    line.IndirectlyAttacks 1 2 ∧ ¬ line.IndirectlyDefends 1 2 ∧
+    ¬ line.IndirectlyDefends 2 0 ∧ ¬ line.IndirectlyAttacks 2 0 := by
+  have key : ∀ {n b a}, line.Path n b a → a.val = b.val + n := by
+    intro n b a p
+    induction p with
+    | nil => rfl
+    | cons h _ ih => rw [ih, show _ = _ + 1 from h]; lia
+  refine ⟨⟨2, even_two, .cons (b := 1) rfl (.cons (b := 2) rfl (.nil 2))⟩, fun ⟨n, hn, p⟩ => ?_,
+    ⟨1, odd_one, .cons (b := 2) rfl (.nil 2)⟩, fun ⟨n, hn, p⟩ => ?_, fun ⟨n, _, p⟩ => ?_,
+    fun ⟨n, _, p⟩ => ?_⟩
+  · obtain rfl : n = 2 := by have : 2 = 0 + n := key p; lia
+    exact absurd hn (by decide)
+  · obtain rfl : n = 1 := by have : 2 = 1 + n := key p; lia
+    exact absurd hn (by decide)
+  all_goals
+    have : 0 = 2 + n := key p
+    lia
+
+/-- The mutual attack is coherent, the cycle of three is not: its preferred extension is not
+stable. -/
+example : two.Coherent ∧ ¬ (cycle 3).Coherent := by
+  refine ⟨fun E hE => ?_, fun h =>
+    not_stable_cycle_of_odd (by decide) _ h.exists_stable.choose_spec⟩
+  classical
+  have key : ∀ S : Finset (Fin 2), two.Preferred S → two.Stable S := by decide +kernel
+  have := key E.toFinset
+  rw [Set.coe_toFinset] at this
+  exact this hE
+
+/-! ### The part that a set leaves open -/
+
+/-- Along a line of four, `{0}` rejects `1` and leaves `2` and `3` open. In the rest `2` still
+attacks `3`, and the attack of `1` on `2` is gone. -/
+def line₄ : Framework (Fin 4) := ⟨fun a b => b.val = a.val + 1⟩
+
+theorem undecided_line₄ : line₄.undecided {0} = {2, 3} := by
+  ext a
+  simp only [Framework.undecided, AttackedBy, line₄, Set.mem_ofPred_eq, Set.mem_singleton_iff,
+    exists_eq_left, Set.mem_insert_iff]
+  revert a; decide
+
+example : (line₄.induce {2, 3}).attacks ⟨2, .inl rfl⟩ ⟨3, .inr rfl⟩ ∧
+    ¬ (line₄.induce {2, 3}).attacks ⟨3, .inr rfl⟩ ⟨2, .inl rfl⟩ ∧
+    line₄.attacks 1 2 ∧ ∀ b, ¬ (line₄.induce {2, 3}).attacks b ⟨2, .inl rfl⟩ := by
+  refine ⟨rfl, (by decide : ¬ 2 = 3 + 1), rfl, ?_⟩
+  rintro ⟨b, rfl | rfl⟩ h
+  · exact absurd (show 2 = 2 + 1 from h) (by lia)
+  · exact absurd (show 2 = 3 + 1 from h) (by lia)
+
+/-- `0` and `1` attack each other and `2` attacks itself. If `{0}` is accepted, only `2` is left
+open, and the part that is left open has no stable extension. -/
+def pairAndLoop : Framework (Fin 3) := ⟨fun a b => (a, b) ∈ [(0, 1), (1, 0), (2, 2)]⟩
+
+example : pairAndLoop.undecided {0} = {2} ∧
+    ¬ ∃ E, (pairAndLoop.induce (pairAndLoop.undecided {0})).Stable E := by
+  have h : pairAndLoop.undecided {0} = {2} := by
+    ext a
+    simp only [Framework.undecided, AttackedBy, pairAndLoop, Set.mem_ofPred_eq,
+      Set.mem_singleton_iff, exists_eq_left]
+    revert a; decide
+  refine ⟨h, ?_⟩
+  rw [h]
+  rintro ⟨E, hE⟩
+  have hloop : ∀ x y : ({2} : Set (Fin 3)), (pairAndLoop.induce {2}).attacks x y := by
+    rintro ⟨x, rfl⟩ ⟨y, rfl⟩
+    exact (by decide : ((2 : Fin 3), (2 : Fin 3)) ∈ [((0 : Fin 3), (1 : Fin 3)), (1, 0), (2, 2)])
+  by_cases hE2 : ⟨2, rfl⟩ ∈ E
+  · exact hE.conflictFree _ hE2 _ hE2 (hloop _ _)
+  · obtain ⟨⟨b, rfl⟩, hb, -⟩ := hE.attackedBy _ hE2
+    exact hE2 hb
 
 /-- `0` attacks `1` and `2`, and `1` attacks `2`. -/
 def triangle : Framework (Fin 3) := ⟨fun a b => a < b⟩
@@ -253,5 +341,40 @@ example : let l : Fin 2 → Label := fun a => if a = 0 then .undec else .out
   · have key : ∀ a : Fin 2, (if a = 0 then Label.undec else .out) ≠ .inn := by decide
     obtain ⟨b, -, hb⟩ := (h.out_iff 1).mp (by simp)
     exact key b hb
+
+/-- What a labelling accepts. -/
+example : accepted (accept 0) = {0} ∧ accepted (accept 1) = {1} ∧ accepted undecided = ∅ := by
+  have h : ∀ i a : Fin 2, accept i a = .inn ↔ a = i := by decide
+  exact ⟨Set.ext fun a => h 0 a, Set.ext fun a => h 1 a,
+    Set.eq_empty_of_forall_notMem fun a (ha : Label.undec = .inn) => Label.noConfusion ha⟩
+
+/-- The labelling of a set that is not complete: what is neither a member nor attacked is
+undecided. -/
+example : line.labelling {0} 0 = .inn ∧ line.labelling {0} 1 = .out ∧
+    line.labelling {0} 2 = .undec ∧ line.labelling {0, 2} 2 = .inn := by
+  simp [labelling, AttackedBy, line]
+
+/-- In a set with a conflict, membership counts more than the attack. -/
+example (a : Fin 2) : two.labelling Set.univ a = .inn := by simp [labelling]
+
+theorem labelling_two (i : Fin 2) : two.labelling {i} = accept i := by
+  funext a
+  have h : two.AttackedBy {i} a ↔ i ≠ a := by simp [AttackedBy, two]
+  by_cases ha : a = i
+  · simp [labelling, accept, ha]
+  · simp [labelling, accept, ha, h, Ne.symm ha]
+
+/-- The bijection on the mutual attack, in both directions. -/
+example (i : Fin 2) (hl : two.CompleteLabelling (accept i)) (hS : two.Complete {i}) :
+    two.labellingEquiv ⟨accept i, hl⟩ = ⟨{i}, hS⟩ ∧
+    two.labellingEquiv.symm ⟨{i}, hS⟩ = ⟨accept i, hl⟩ := by
+  have h : two.labellingEquiv.symm ⟨{i}, hS⟩ = ⟨accept i, hl⟩ := Subtype.ext (labelling_two i)
+  exact ⟨by rw [← h, Equiv.apply_symm_apply], h⟩
+
+/-- The two hypotheses of the last example hold. -/
+example (i : Fin 2) : two.Complete {i} ∧ two.CompleteLabelling (accept i) := by
+  have key : ∀ i : Fin 2, two.Complete (({i} : Finset (Fin 2)) : Set (Fin 2)) := by decide +kernel
+  have h : two.Complete {i} := by simpa using key i
+  exact ⟨h, labelling_two i ▸ h.completeLabelling⟩
 
 end ArgumentationTest.Sanity

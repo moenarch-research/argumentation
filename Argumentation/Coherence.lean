@@ -94,6 +94,8 @@ theorem Controversial.of_induce {P : Set A} {b a : P} (h : (F.induce P).Controve
     F.Controversial b a :=
   ⟨h.1.imp fun _ h => ⟨h.1, h.2.of_induce⟩, h.2.imp fun _ h => ⟨h.1, h.2.of_induce⟩⟩
 
+/-- If no argument is controversial, then in particular there is no infinite sequence of arguments,
+each controversial with respect to the one before. -/
 theorem Uncontroversial.limitedControversial (h : F.Uncontroversial) : F.LimitedControversial :=
   ⟨fun a => ⟨a, fun b hb => absurd hb (h b a)⟩⟩
 
@@ -149,6 +151,8 @@ theorem Uncontroversial.coherent_and_relativelyGrounded (h : F.Uncontroversial) 
     obtain ⟨E, hE, hTE⟩ := hT.exists_preferred
     exact hE.admissible.conflictFree b (hTE hbT) a (ha E hE) hb
 
+/-- If no argument is controversial, then the grounded extension is the intersection of the
+preferred extensions. -/
 theorem Uncontroversial.relativelyGrounded (h : F.Uncontroversial) : F.RelativelyGrounded :=
   h.coherent_and_relativelyGrounded.2
 

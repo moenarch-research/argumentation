@@ -52,4 +52,28 @@ example : ∀ m < 16, (ofBits 2 m).stableFinset ⊆ (ofBits 2 m).preferredFinset
     (ofBits 2 m).groundedFinset ∈ (ofBits 2 m).completeFinset ∧
     ∀ E ∈ (ofBits 2 m).completeFinset, (ofBits 2 m).groundedFinset ⊆ E := by decide +kernel
 
+/-! ### Labellings
+
+The complete labellings, found with their own definition, and what they accept. -/
+
+instance {A : Type*} [Fintype A] [DecidableEq A] (F : Framework A) [DecidableRel F.attacks]
+    (l : A → Label) : Decidable (F.CompleteLabelling l) :=
+  decidable_of_iff ((∀ a, l a = .inn ↔ ∀ b, F.attacks b a → l b = .out) ∧
+    ∀ a, l a = .out ↔ ∃ b, F.attacks b a ∧ l b = .inn) ⟨fun h => ⟨h.1, h.2⟩, fun h => ⟨h.1, h.2⟩⟩
+
+/-- What the complete labellings of a framework accept, as a list with one entry for each of
+them. -/
+def acceptedSets {n : ℕ} (F : Framework (Fin n)) [DecidableRel F.attacks] :
+    Multiset (Finset (Fin n)) :=
+  (Finset.univ.filter fun l : Fin n → Label => F.CompleteLabelling l).val.map fun l =>
+    Finset.univ.filter fun a => l a = .inn
+
+-- Every complete extension is accepted by exactly one complete labelling, and nothing else is.
+#guard (List.range 512).all fun m =>
+  decide (acceptedSets (ofBits 3 m) = (ofBits 3 m).completeFinset.val)
+
+/-- The same for two arguments, checked in the kernel. -/
+example : ∀ m < 16, acceptedSets (ofBits 2 m) = (ofBits 2 m).completeFinset.val := by
+  decide +kernel
+
 end ArgumentationTest.Exhaustive

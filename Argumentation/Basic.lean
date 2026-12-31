@@ -95,12 +95,15 @@ variable {F}
 theorem AttackedBy.mono (h : F.AttackedBy S a) (hST : S ⊆ T) : F.AttackedBy T a :=
   let ⟨b, hb, hba⟩ := h; ⟨b, hST hb, hba⟩
 
+/-- What is acceptable with respect to a set is acceptable with respect to every larger set. -/
 theorem Acceptable.mono (h : F.Acceptable S a) (hST : S ⊆ T) : F.Acceptable T a :=
   fun b hb => (h b hb).mono hST
 
+/-- A subset of a conflict-free set is conflict-free. -/
 theorem ConflictFree.mono (h : F.ConflictFree T) (hST : S ⊆ T) : F.ConflictFree S :=
   fun a ha b hb => h a (hST ha) b (hST hb)
 
+/-- A set is conflict-free iff it attacks none of its own members. -/
 theorem conflictFree_iff : F.ConflictFree S ↔ ∀ a ∈ S, ¬ F.AttackedBy S a :=
   ⟨fun h a ha ⟨b, hb, hba⟩ => h b hb a ha hba, fun h a ha b hb hab => h b hb ⟨a, ha, hab⟩⟩
 
@@ -116,6 +119,7 @@ theorem complete_iff : F.Complete S ↔ F.ConflictFree S ∧ F.defended S = S :=
   ⟨fun h => ⟨h.conflictFree, Set.Subset.antisymm h.mem_of_acceptable h.acceptable⟩,
     fun h => ⟨⟨h.1, h.2.symm.subset⟩, h.2.subset⟩⟩
 
+/-- A complete extension contains exactly the arguments that are acceptable with respect to it. -/
 theorem Complete.mem_iff (h : F.Complete S) : a ∈ S ↔ F.Acceptable S a :=
   ⟨h.acceptable a, h.mem_of_acceptable a⟩
 
@@ -172,8 +176,10 @@ variable (F) in
 theorem exists_preferred : ∃ E, F.Preferred E :=
   let ⟨E, hE, _⟩ := admissible_empty.exists_preferred (F := F); ⟨E, hE⟩
 
+/-- A preferred extension is admissible. -/
 theorem Preferred.admissible (h : F.Preferred S) : F.Admissible S := h.prop
 
+/-- A preferred extension is not properly contained in an admissible set. -/
 theorem Preferred.eq_of_subset (h : F.Preferred S) (hT : F.Admissible T) (hST : S ⊆ T) : S = T :=
   hST.antisymm (h.le_of_ge hT hST)
 
@@ -190,6 +196,7 @@ theorem preferred_iff_maximal_complete : F.Preferred S ↔ Maximal F.Complete S 
   obtain ⟨E, hE, hSE⟩ := h.prop.toAdmissible.exists_preferred
   rwa [hSE.antisymm (h.le_of_ge hE.complete hSE)]
 
+/-- A stable extension contains exactly the arguments that it does not attack. -/
 theorem Stable.mem_iff (h : F.Stable S) : a ∈ S ↔ ¬ F.AttackedBy S a :=
   ⟨conflictFree_iff.mp h.conflictFree a, fun hn => by_contra fun ha => hn (h.attackedBy a ha)⟩
 
@@ -200,6 +207,7 @@ theorem stable_iff : F.Stable S ↔ S = {a | ¬ F.AttackedBy S a} :=
     have h' : ∀ a, a ∈ S ↔ ¬ F.AttackedBy S a := fun a => Set.ext_iff.mp h a
     ⟨conflictFree_iff.mpr fun a => (h' a).mp, fun a ha => not_not.mp fun hn => ha ((h' a).mpr hn)⟩⟩
 
+/-- A stable extension is admissible. -/
 theorem Stable.admissible (h : F.Stable S) : F.Admissible S where
   conflictFree := h.conflictFree
   acceptable a ha b hb := h.attackedBy b fun hbS => h.conflictFree b hbS a ha hb

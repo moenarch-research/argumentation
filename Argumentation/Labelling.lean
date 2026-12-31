@@ -63,6 +63,7 @@ def accepted (l : A → Label) : Set A := {a | l a = .inn}
 
 variable {F}
 
+/-- In a complete labelling an argument is out iff an accepted argument attacks it. -/
 theorem CompleteLabelling.out_iff_attackedBy (h : F.CompleteLabelling l) :
     l a = .out ↔ F.AttackedBy (accepted l) a :=
   (h.out_iff a).trans (exists_congr fun _ => and_comm)
@@ -84,6 +85,7 @@ theorem labelling_eq_out (hS : F.ConflictFree S) :
   have := conflictFree_iff.mp hS a
   unfold labelling; split_ifs <;> simp_all
 
+/-- The arguments accepted by the labelling of a set are the members of the set. -/
 @[simp]
 theorem accepted_labelling : accepted (F.labelling S) = S := Set.ext fun _ => labelling_eq_inn
 
